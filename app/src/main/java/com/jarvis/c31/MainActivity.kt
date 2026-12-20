@@ -31,6 +31,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private var active = false
  private var waitingQuestion = false
  private var repeatCount = 0
+ private var lastAction = ""
  override fun onCreate(b: Bundle?) {
   super.onCreate(b)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
@@ -53,10 +54,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.US }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun speak(t: String) { status.text = t; tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "j") }
- private fun torch(lowQ: String) { try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, (lowQ.contains("off") || lowQ.endsWith("of")) == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
+ private fun torch(lowQ: String) { lastAction = "flashlight"; try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, (lowQ.contains("off") || lowQ.endsWith("of")) == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
  private fun askBrain(question: String) {
   val lowQ = question.lowercase()
-  val pkgs = mapOf("youtube" to "com.google.android.youtube", "whatsapp" to "com.whatsapp", "chrome" to "com.android.chrome", "settings" to "com.android.settings", "gallery" to "com.coloros.gallery3d", "phone" to "com.google.android.dialer", "messages" to "com.google.android.apps.messaging", "camera" to "com.oplus.camera")
+  if (lastAction == "flashlight" && (lowQ.contains("turn it") || lowQ.contains("switch it"))) { torch(lowQ); return }
+  val pkgs = mapOf("you tube" to "com.google.android.youtube", "youtube" to "com.google.android.youtube", "whatsapp" to "com.whatsapp", "chrome" to "com.android.chrome", "settings" to "com.android.settings", "gallery" to "com.coloros.gallery3d", "phone" to "com.google.android.dialer", "messages" to "com.google.android.apps.messaging", "camera" to "com.oplus.camera")
   if (lowQ.contains("open")) { for ((name, pkg) in pkgs) if (lowQ.contains(name)) { val i = packageManager.getLaunchIntentForPackage(pkg); if (i != null) startActivity(i); speak("Opening " + name + ", sir."); waitingQuestion = true; restart(4000); return } }
     if (lowQ.contains("flashlight")) { torch(lowQ); return }
   if (lowQ.contains("my name is") || lowQ.contains("remember")) { val old = getSharedPreferences("jarvis", MODE_PRIVATE).getString("memory", "") ?: ""; getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("memory", old + question + ". ").apply(); speak("Saved to memory, sir."); waitingQuestion = true; restart(4000); return }
