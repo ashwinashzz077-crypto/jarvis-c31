@@ -78,6 +78,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  }
  private fun listen() {
   if (!active) return
+  try { val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager; am.setStreamVolume(5, 0, 0); am.setStreamVolume(1, 0, 0) } catch (e: Exception) {}
   status.text = if (waitingQuestion) "Ask your question, sir..." else "Listening for Jarvis, sir..."
   try {
    rec?.destroy()
