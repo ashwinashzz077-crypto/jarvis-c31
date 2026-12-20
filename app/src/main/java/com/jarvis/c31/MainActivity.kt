@@ -71,7 +71,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     val answer = try {
      JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
     } catch (e: Exception) { "Brain error " + conn.responseCode + ": " + text.take(180) }
-    runOnUiThread { speak(answer.trim()); restart(5000) }
+    runOnUiThread { speak(answer.trim()); waitingQuestion = true; restart(6000) }
    } catch (e: Exception) {
     runOnUiThread { speak("Sir, internet error."); restart(3000) }
    }
@@ -91,7 +91,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      if (waitingQuestion) {
       waitingQuestion = false
       status.text = "You: $heard"
-      askBrain(heard)
+      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { speak("Yes, sir."); askBrain(after) }
