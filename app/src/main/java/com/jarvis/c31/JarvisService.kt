@@ -11,4 +11,11 @@ class JarvisService : Service() {
   startForeground(1, n)
   return START_STICKY
  }
+ override fun onTaskRemoved(r: Intent?) {
+  val i = Intent(this, JarvisService::class.java)
+  val pi = android.app.PendingIntent.getService(this, 1, i, 201326592)
+  val am = getSystemService(android.app.AlarmManager::class.java)
+  am.set(0, System.currentTimeMillis() + 2000, pi)
+  super.onTaskRemoved(r)
+ }
 }
