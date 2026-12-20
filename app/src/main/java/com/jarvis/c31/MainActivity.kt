@@ -69,7 +69,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     val text = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else conn.errorStream.bufferedReader().readText()
     val answer = try {
      JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-    } catch (e: Exception) { "Sir, brain error. Check key or internet." }
+    } catch (e: Exception) { "Brain error " + conn.responseCode + ": " + text.take(180) }
     runOnUiThread { speak(answer.trim()); restart(6000) }
    } catch (e: Exception) {
     runOnUiThread { speak("Sir, internet error."); restart(3000) }
