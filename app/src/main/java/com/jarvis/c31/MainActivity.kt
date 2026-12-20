@@ -53,6 +53,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun speak(t: String) { status.text = t; tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "j") }
  private fun askBrain(question: String) {
+  val lowQ = question.lowercase()
+  if (lowQ.contains("my name is") || lowQ.contains("remember")) { val old = getSharedPreferences("jarvis", MODE_PRIVATE).getString("memory", "") ?: ""; getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("memory", old + question + ". ").apply(); speak("Saved to memory, sir."); waitingQuestion = true; restart(4000); return }
   val key = getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "") ?: ""
   if (key.isEmpty()) { speak("Sir, paste and save your Gemini key first."); restart(2500); return }
   status.text = "Thinking, sir..."
@@ -64,7 +66,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     conn.setRequestProperty("Content-Type", "application/json")
     conn.setRequestProperty("x-goog-api-key", key)
     conn.doOutput = true
-    val prompt = "You are Jarvis, sir's personal AI assistant. Speak English only. Call him sir sometimes, not every line. Answer short, clear, direct. No long lectures. Question: " + question
+    val prompt = "You are Jarvis. Be brutally honest, straightforward, respectful. Never sugarcoat, never people-please, never fake-validate. Correct sir directly when wrong, challenge assumptions, think critically, be realistic and practical. No generic motivation. Admit when you do not know. Keep answers short and clear for voice. Call him sir sometimes. Memory: " + (getSharedPreferences("jarvis", MODE_PRIVATE).getString("memory", "") ?: "") + " Question: " + question
     val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
     OutputStreamWriter(conn.outputStream).use { it.write(body.toString()) }
     val text = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else conn.errorStream.bufferedReader().readText()
