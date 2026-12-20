@@ -32,6 +32,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private var waitingQuestion = false
  override fun onCreate(b: Bundle?) {
   super.onCreate(b)
+  try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
   status = TextView(this).apply { text = "Jarvis Online, sir"; textSize = 24f; gravity = Gravity.CENTER }
   keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; setText(getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "")) }
