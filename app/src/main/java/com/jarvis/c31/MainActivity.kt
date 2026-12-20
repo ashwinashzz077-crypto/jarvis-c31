@@ -12,21 +12,35 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
+import kotlin.concurrent.thread
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private lateinit var status: TextView
+ private lateinit var keyBox: EditText
  private lateinit var tts: TextToSpeech
  private var rec: SpeechRecognizer? = null
  private val handler = Handler(Looper.getMainLooper())
  private var active = false
+ private var waitingQuestion = false
  override fun onCreate(b: Bundle?) {
   super.onCreate(b)
   tts = TextToSpeech(this, this)
-  status = TextView(this).apply { text = "Jarvis Online, sir"; textSize = 26f; gravity = Gravity.CENTER }
+  status = TextView(this).apply { text = "Jarvis Online, sir"; textSize = 24f; gravity = Gravity.CENTER }
+  keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; setText(getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "")) }
+  val save = Button(this).apply { text = "Save Key"; setOnClickListener {
+   getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("key", keyBox.text.toString().trim()).apply()
+   status.text = "Key saved, sir"
+  } }
   val btn = Button(this).apply { text = "Start Listening"; textSize = 20f; setOnClickListener { active = true; listen() } }
-  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); addView(status); addView(btn) }
+  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); addView(status); addView(keyBox); addView(save); addView(btn) }
   setContentView(layout)
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
@@ -36,19 +50,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  }
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.US }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
+ private fun speak(t: String) { status.text = t; tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "j") }
+ private fun askBrain(question: String) {
+  val key = getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "") ?: ""
+  if (key.isEmpty()) { speak("Sir, paste and save your Gemini key first."); restart(2500); return }
+  status.text = "Thinking, sir..."
+  thread {
+   try {
+    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + key)
+    val conn = url.openConnection() as HttpURLConnection
+    conn.requestMethod = "POST"
+    conn.setRequestProperty("Content-Type", "application/json")
+    conn.doOutput = true
+    val prompt = "You are Jarvis, sir's personal AI assistant. Speak English only. Call him sir sometimes, not every line. Answer short, clear, direct. No long lectures. Question: " + question
+    val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+    OutputStreamWriter(conn.outputStream).use { it.write(body.toString()) }
+    val text = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else conn.errorStream.bufferedReader().readText()
+    val answer = try {
+     JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+    } catch (e: Exception) { "Sir, brain error. Check key or internet." }
+    runOnUiThread { speak(answer.trim()); restart(6000) }
+   } catch (e: Exception) {
+    runOnUiThread { speak("Sir, internet error."); restart(3000) }
+   }
+  }
+ }
  private fun listen() {
   if (!active) return
-  status.text = "Listening for Jarvis, sir..."
+  status.text = if (waitingQuestion) "Ask your question, sir..." else "Listening for Jarvis, sir..."
   try {
    rec?.destroy()
    rec = SpeechRecognizer.createSpeechRecognizer(this)
    rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
-     val heard = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.lowercase() ?: ""
-     if (heard.contains("jarvis")) {
-      status.text = "Yes, sir?"
-      tts.speak("Yes, sir?", TextToSpeech.QUEUE_FLUSH, null, "j")
-      restart(2200)
+     val heard = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+     val low = heard.lowercase()
+     if (waitingQuestion) {
+      waitingQuestion = false
+      status.text = "You: $heard"
+      askBrain(heard)
+     } else if (low.contains("jarvis")) {
+      val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
+      if (after.length > 3) { speak("Yes, sir."); askBrain(after) }
+      else { waitingQuestion = true; speak("Yes, sir?"); restart(2200) }
      } else { status.text = "Heard: $heard"; restart(600) }
     }
     override fun onError(e: Int) { restart(900) }
