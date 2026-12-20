@@ -101,7 +101,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
-      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
+      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { speak("Yes, sir."); askBrain(after) }
@@ -120,7 +120,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
    val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-   rec?.startListening(i)
+   i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 10000L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 10000L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 30000L)
+    val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
  }
  override fun onDestroy() { active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
