@@ -53,7 +53,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.US }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun speak(t: String) { status.text = t; tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "j") }
- private fun torch(lowQ: String) { try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); cm.setTorchMode(cm.cameraIdList[0], lowQ.contains("off") == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
+ private fun torch(lowQ: String) { try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, lowQ.contains("off") == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
  private fun askBrain(question: String) {
   val lowQ = question.lowercase()
   val pkgs = mapOf("youtube" to "com.google.android.youtube", "whatsapp" to "com.whatsapp", "chrome" to "com.android.chrome", "settings" to "com.android.settings", "gallery" to "com.coloros.gallery3d", "phone" to "com.google.android.dialer", "messages" to "com.google.android.apps.messaging", "camera" to "com.oplus.camera")
