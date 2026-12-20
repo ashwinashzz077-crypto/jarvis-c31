@@ -57,7 +57,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   status.text = "Thinking, sir..."
   thread {
    try {
-    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent")
+    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent")
     val conn = url.openConnection() as HttpURLConnection
     conn.requestMethod = "POST"
     conn.setRequestProperty("Content-Type", "application/json")
@@ -70,7 +70,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     val answer = try {
      JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
     } catch (e: Exception) { "Brain error " + conn.responseCode + ": " + text.take(180) }
-    runOnUiThread { speak(answer.trim()); restart(20000) }
+    runOnUiThread { speak(answer.trim()); restart(5000) }
    } catch (e: Exception) {
     runOnUiThread { speak("Sir, internet error."); restart(3000) }
    }
@@ -94,7 +94,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { speak("Yes, sir."); askBrain(after) }
-      else { waitingQuestion = true; speak("Yes, sir?"); restart(2200) }
+      else { waitingQuestion = true; speak("Yes, sir?"); restart(1200) }
      } else { status.text = "Heard: $heard"; restart(600) }
     }
     override fun onError(e: Int) { restart(900) }
