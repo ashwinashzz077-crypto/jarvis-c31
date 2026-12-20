@@ -30,6 +30,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private val handler = Handler(Looper.getMainLooper())
  private var active = false
  private var waitingQuestion = false
+ private var repeatCount = 0
  override fun onCreate(b: Bundle?) {
   super.onCreate(b)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
@@ -90,7 +91,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onResults(r: Bundle?) {
      val heard = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
      val low = heard.lowercase()
-     if (waitingQuestion) {
+     if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
       if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
