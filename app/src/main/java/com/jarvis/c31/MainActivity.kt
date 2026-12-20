@@ -57,10 +57,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   status.text = "Thinking, sir..."
   thread {
    try {
-    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + key)
+    val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
     val conn = url.openConnection() as HttpURLConnection
     conn.requestMethod = "POST"
     conn.setRequestProperty("Content-Type", "application/json")
+    conn.setRequestProperty("x-goog-api-key", key)
     conn.doOutput = true
     val prompt = "You are Jarvis, sir's personal AI assistant. Speak English only. Call him sir sometimes, not every line. Answer short, clear, direct. No long lectures. Question: " + question
     val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
