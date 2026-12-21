@@ -128,7 +128,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
    })
    val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); putExtra("android.speech.extra.BIASING_STRINGS", contactNames()); putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); i.putExtra("android.speech.extra.BIASING_STRINGS", contactNames()); i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
    i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
     i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
