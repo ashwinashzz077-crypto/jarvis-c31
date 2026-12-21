@@ -25,6 +25,8 @@ import kotlin.concurrent.thread
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private lateinit var status: TextView
  private lateinit var keyBox: EditText
+ private lateinit var history: TextView
+ private lateinit var chatBox: EditText
  private lateinit var tts: TextToSpeech
  private var rec: SpeechRecognizer? = null
  private val handler = Handler(Looper.getMainLooper())
@@ -36,14 +38,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   super.onCreate(b); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
-  status = TextView(this).apply { text = "Jarvis Online, sir"; textSize = 24f; gravity = Gravity.CENTER }
+  status = TextView(this).apply { text = "J.A.R.V.I.S."; setTextColor(-16711681); textSize = 28f; gravity = Gravity.CENTER }
   keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; setText(getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "")) }
   val save = Button(this).apply { text = "Save Key"; setOnClickListener {
    getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("key", keyBox.text.toString().trim()).apply()
    status.text = "Key saved, sir"
   } }
   val btn = Button(this).apply { text = "Start Listening"; textSize = 20f; setOnClickListener { active = true; listen() } }
-  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); addView(status); addView(keyBox); addView(save); addView(btn) }
+  val icon = android.widget.ImageView(this); icon.setImageResource(R.drawable.ic_launcher); icon.layoutParams = LinearLayout.LayoutParams(320, 320)
+  history = TextView(this); history.text = "J.A.R.V.I.S. online, sir."; history.setTextColor(-16711681); history.textSize = 15f; val scroll = android.widget.ScrollView(this); scroll.addView(history); scroll.layoutParams = LinearLayout.LayoutParams(-1, 520)
+  chatBox = EditText(this); chatBox.hint = "Chat with Jarvis..."; chatBox.setTextColor(-1); chatBox.setHintTextColor(-7829368); val sendBtn = Button(this); sendBtn.text = "Send to Jarvis"; sendBtn.setOnClickListener { val q = chatBox.text.toString().trim(); if (q.isNotEmpty()) { chatBox.setText(""); askBrain(q) } }
+  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); setBackgroundColor(-16777216); setPadding(36, 36, 36, 36); gravity = 1; addView(icon); addView(status); addView(scroll); addView(chatBox); addView(sendBtn); addView(keyBox); addView(save); addView(btn) }
   setContentView(layout)
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
@@ -53,12 +58,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  }
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
- private fun speak(t: String) { status.text = t; val parts = t.split(Regex("(?<=[.!?]) ")); parts.forEachIndexed { idx, part -> tts.speak(part, if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "j" + idx) } }
+ private fun speak(t: String) { runOnUiThread { status.text = t; if (::history.isInitialized) history.append("
+Jarvis: " + t) }; val parts = t.split(Regex("(?<=[.!?]) ")); parts.forEachIndexed { idx, part -> tts.speak(part, if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "j" + idx) } }
  private fun torch(lowQ: String) { lastAction = "flashlight"; try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, (lowQ.contains("off") || lowQ.endsWith("of")) == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
  private fun cleanName(x: String): String { return x.lowercase().replace(Regex("[^a-z ]"), " ").replace(Regex(" +"), " ").trim() }
- private fun callContact(name: String) { val pm = getSystemService(android.os.PowerManager::class.java); pm.newWakeLock(268435466, "jarvis:call").acquire(10000); var num = name.filter { it.isDigit() }; if (num.length < 7) { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { if (cleanName(c.getString(1) ?: "").contains(cleanName(name))) { num = c.getString(0); break } } }; c?.close() }; if (num.length >= 7) { speak("Calling " + name + ", sir."); val self = Intent(this, MainActivity::class.java); self.addFlags(268435456); (JarvisAccess.instance ?: this).startActivity(self); android.os.Handler(mainLooper).postDelayed({ val tm = (JarvisAccess.instance ?: this).getSystemService(android.telecom.TelecomManager::class.java); try { tm.placeCall(android.net.Uri.parse("tel:" + num.filter { it.isDigit() || it == 43.toChar() }), android.os.Bundle()) } catch (e: Exception) { speak("Sir, call error " + e.message) } }, 1000) } else speak("Sir, contact " + name + " not found."); waitingQuestion = true; restart(4000) }
+ private fun callContact(name: String) { val pm = getSystemService(android.os.PowerManager::class.java); pm.newWakeLock(268435466, "jarvis:call").acquire(10000); var num = name.filter { it.isDigit() }; if (num.length < 7) { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { if (cleanName(c.getString(1) ?: "").contains(cleanName(name))) { num = c.getString(0); break } } }; c?.close() }; if (num.length >= 7) { speak("Calling " + name + ", sir."); val self = Intent(this, MainActivity::class.java); self.addFlags(268435456); (JarvisAccess.instance ?: this).startActivity(self); android.os.Handler(mainLooper).postDelayed({ val tm = (JarvisAccess.instance ?: this).getSystemService(android.telecom.TelecomManager::class.java); try { tm.placeCall(android.net.Uri.parse("tel:" + num.filter { it.isDigit() || it == 43.toChar() }), android.os.Bundle()) } catch (e: Exception) { speak("Sir, I could not make that call.") } }, 1000) } else speak("Sir, contact " + name + " not found."); waitingQuestion = true; restart(4000) }
  private fun askBrain(question: String) {
-  val lowQ = question.lowercase()
+  val lowQ = question.lowercase(); runOnUiThread { if (::history.isInitialized) history.append("
+
+You: " + question) }
   if (lastAction == "flashlight" && (lowQ.contains("turn it") || lowQ.contains("switch it"))) { torch(lowQ); return }
   if (lowQ.contains("open") && (lowQ.contains("youtube") || lowQ.contains("you tube"))) { val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com")); i.setPackage("com.google.android.youtube"); i.addFlags(268435456); try { (JarvisAccess.instance ?: this).startActivity(i); speak("Opening YouTube, sir.") } catch (e: Exception) { speak("Sir, YouTube launch blocked.") }; waitingQuestion = true; restart(4000); return }
   if (lowQ.contains("call ")) { callContact(lowQ.substringAfter("call ").removePrefix("to ").trim()); return }
@@ -83,10 +91,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     val text = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else conn.errorStream.bufferedReader().readText()
     val answer = try {
      JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-    } catch (e: Exception) { "Brain error " + conn.responseCode + ": " + text.take(180) }
+    } catch (e: Exception) { "Sir, I do not understand that. Please try again." }
     runOnUiThread { speak(answer.trim()); waitingQuestion = true; restart(6000) }
    } catch (e: Exception) {
-    runOnUiThread { speak("Sir, internet error."); restart(3000) }
+    runOnUiThread { speak("Sir, I do not understand that. Please try again."); restart(3000) }
    }
   }
  }
