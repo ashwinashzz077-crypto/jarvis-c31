@@ -39,8 +39,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
   status = TextView(this).apply { text = "J.A.R.V.I.S."; setTextColor(-16711681); textSize = 28f; gravity = Gravity.CENTER }
-  keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; setText(getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "")) }
-  val save = Button(this).apply { text = "Save Key"; setOnClickListener {
+  keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; inputType = 129; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE }
+  val save = Button(this).apply { text = "Save Key"; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE; setOnClickListener {
    getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("key", keyBox.text.toString().trim()).apply()
    status.text = "Key saved, sir"
   } }
@@ -132,9 +132,9 @@ You: " + question) }
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
    i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-    i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 10000L)
-    i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 10000L)
-    i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 30000L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 0L)
     val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
  }
