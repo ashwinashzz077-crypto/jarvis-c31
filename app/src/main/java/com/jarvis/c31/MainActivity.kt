@@ -58,6 +58,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  }
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
+ private fun contactNames(): ArrayList<String> { val names = arrayListOf("Enosh", "Jarvis"); try { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { val n = c.getString(0); if (!n.isNullOrBlank() && !names.contains(n)) names.add(n) }; c.close() } } catch (e: Exception) {}; return names }
  private fun speak(t: String) { runOnUiThread { status.text = t; if (::history.isInitialized) history.append(10.toChar().toString() + "Jarvis: " + t) }; val parts = t.split(Regex("(?<=[.!?]) ")); parts.forEachIndexed { idx, part -> tts.speak(part, if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "j" + idx) } }
  private fun torch(lowQ: String) { lastAction = "flashlight"; try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, (lowQ.contains("off") || lowQ.endsWith("of")) == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
  private fun cleanName(x: String): String { return x.lowercase().replace(Regex("[^a-z ]"), " ").replace(Regex(" +"), " ").trim() }
@@ -104,7 +105,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
    rec = SpeechRecognizer.createSpeechRecognizer(this)
    rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
-     val heard = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+     val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
      val low = heard.lowercase()
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
@@ -127,7 +128,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
    })
    val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+   i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); putExtra("android.speech.extra.BIASING_STRINGS", contactNames()); putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
    i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
     i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
