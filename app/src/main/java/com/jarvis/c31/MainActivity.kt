@@ -24,7 +24,7 @@ import java.util.Locale
 import kotlin.concurrent.thread
 import org.vosk.Model
 import org.vosk.Recognizer
-import org.vosk.android.RecognitionListener
+import org.vosk.android.RecognitionListener as WakeListener
 import org.vosk.android.SpeechService
 import org.vosk.android.StorageService
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -67,7 +67,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun contactNames(): ArrayList<String> { val names = arrayListOf("Enosh", "Jarvis"); try { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { val n = c.getString(0); if (!n.isNullOrBlank() && !names.contains(n)) names.add(n) }; c.close() } } catch (e: Exception) {}; return names }
-   private fun startWake() { StorageService.unpack(this, "model", "model", { model -> try { val rec = Recognizer(model, 16000.0f, "[\"jarvis\", \"stop\", \"wait\", \"okay\", \"[unk]\"]"); wakeService = SpeechService(rec, 16000.0f); wakeService?.startListening(object : RecognitionListener { override fun onPartialResult(h: String?) { val t = (h ?: "").lowercase(); if (tts.isSpeaking && (t.contains("stop") || t.contains("wait") || t.contains("okay"))) { tts.stop(); waitingQuestion = true; runOnUiThread { status.text = "Stopped, sir."; restart(700) } } else if (!tts.isSpeaking && t.contains("jarvis") && !waitingQuestion) { runOnUiThread { status.text = "Yes sir?"; waitingQuestion = true; restart(700) } } }; override fun onResult(h: String?) { onPartialResult(h) }; override fun onFinalResult(h: String?) {}; override fun onError(e: Exception?) {}; override fun onTimeout() {} }) } catch (e: Exception) { status.text = "Wake error: " + e.message } }, { e -> status.text = "Wake model error" }) }
+   private fun startWake() { StorageService.unpack(this, "model", "model", { model -> try { val rec = Recognizer(model, 16000.0f, "[\"jarvis\", \"stop\", \"wait\", \"okay\", \"[unk]\"]"); wakeService = SpeechService(rec, 16000.0f); wakeService?.startListening(object : WakeListener { override fun onPartialResult(h: String?) { val t = (h ?: "").lowercase(); if (tts.isSpeaking && (t.contains("stop") || t.contains("wait") || t.contains("okay"))) { tts.stop(); waitingQuestion = true; runOnUiThread { status.text = "Stopped, sir."; restart(700) } } else if (!tts.isSpeaking && t.contains("jarvis") && !waitingQuestion) { runOnUiThread { status.text = "Yes sir?"; waitingQuestion = true; restart(700) } } }; override fun onResult(h: String?) { onPartialResult(h) }; override fun onFinalResult(h: String?) {}; override fun onError(e: Exception?) {}; override fun onTimeout() {} }) } catch (e: Exception) { status.text = "Wake error: " + e.message } }, { e -> status.text = "Wake model error" }) }
 private fun speak(t: String) { runOnUiThread { status.text = t; if (::history.isInitialized) history.append(10.toChar().toString() + "Jarvis: " + t); getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("history", history.text.toString()).apply() }; val parts = t.split(Regex("(?<=[.!?]) ")); parts.forEachIndexed { idx, part -> tts.speak(part, if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "j" + idx) } }
  private fun torch(lowQ: String) { lastAction = "flashlight"; try { val cm = getSystemService(android.hardware.camera2.CameraManager::class.java); var id = cm.cameraIdList[0]; for (c in cm.cameraIdList) if (cm.getCameraCharacteristics(c).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) id = c; cm.setTorchMode(id, (lowQ.contains("off") || lowQ.endsWith("of")) == false); speak("Flashlight done, sir.") } catch (e: Exception) { speak("Sir, flashlight failed.") }; waitingQuestion = true; restart(4000) }
  private fun cleanName(x: String): String { return x.lowercase().replace(Regex("[^a-z ]"), " ").replace(Regex(" +"), " ").trim() }
@@ -112,7 +112,7 @@ private fun speak(t: String) { runOnUiThread { status.text = t; if (::history.is
   try {
    rec?.destroy()
    rec = SpeechRecognizer.createSpeechRecognizer(this)
-   rec?.setRecognitionListener(object : RecognitionListener {
+   rec?.setRecognitionListener(object : WakeListener {
     override fun onResults(r: Bundle?) {
      val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
      val low = heard.lowercase(); if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
