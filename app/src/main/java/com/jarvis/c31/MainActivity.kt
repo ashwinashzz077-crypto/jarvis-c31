@@ -112,7 +112,7 @@ private fun speak(t: String) { runOnUiThread { status.text = t; if (::history.is
   try {
    rec?.destroy()
    rec = SpeechRecognizer.createSpeechRecognizer(this)
-   rec?.setRecognitionListener(object : WakeListener {
+   rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
      val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
      val low = heard.lowercase(); if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
