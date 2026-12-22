@@ -108,7 +108,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
    rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
      val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
-     val low = heard.lowercase()
+     val low = heard.lowercase(); if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
