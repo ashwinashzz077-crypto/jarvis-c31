@@ -16,6 +16,7 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: mkdir -p ~/.android && if [ -f debug.keystore ]; then cp debug.keystore ~/.android/debug.keystore; else keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Jarvis" && cp debug.keystore ~/.android/debug.keystore; fi
+      - run: curl -L -o /tmp/model.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip && mkdir -p app/src/main/assets && unzip -q /tmp/model.zip -d /tmp/modelx && mv /tmp/modelx/vosk-model-small-en-us-0.15 app/src/main/assets/model && ls app/src/main/assets/model
       - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
