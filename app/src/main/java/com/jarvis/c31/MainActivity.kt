@@ -39,6 +39,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
  private var waitingQuestion = false
  private var repeatCount = 0
   private var wakeService: SpeechService? = null
+  private var executeFired = false
  private var lastAction = ""
  override fun onCreate(b: Bundle?) {
   super.onCreate(b); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
@@ -132,7 +133,7 @@ private fun speak(t: String) { startWake(); runOnUiThread { status.text = t; if 
     override fun onRmsChanged(v: Float) {}
     override fun onBufferReceived(v: ByteArray?) {}
     override fun onEndOfSpeech() {}
-    override fun onPartialResults(p: Bundle?) {}
+    override fun onPartialResults(p: Bundle?) { val t = p?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return; val low = t.lowercase(); if (!executeFired && waitingQuestion && low.contains("execute")) { val q = t.substringBefore("execute").substringBefore("Execute").trim(); if (q.length > 3) { executeFired = true; waitingQuestion = false; status.text = "Executing, sir."; try { rec?.stopListening() } catch (e: Exception) {}; askBrain(q) } } }
     override fun onEvent(t: Int, p: Bundle?) {}
    })
    val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -142,7 +143,7 @@ private fun speak(t: String) { startWake(); runOnUiThread { status.text = t; if 
     i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
     i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
     i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 0L)
-    try { wakeService?.stop() } catch (e: Exception) {}; if (tts.isSpeaking) { android.os.Handler(mainLooper).postDelayed({ restart(300) }, 1000); return }; val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
+    try { wakeService?.stop() } catch (e: Exception) {}; if (tts.isSpeaking) { android.os.Handler(mainLooper).postDelayed({ restart(300) }, 1000); return }; val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); executeFired = false; rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
  }
  override fun onDestroy() { active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
