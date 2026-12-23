@@ -50,7 +50,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   super.onCreate(b); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
-tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {} override fun onDone(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } override fun onError(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } })
+tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {} override fun onDone(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(250) } } } override fun onError(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } })
 startWake()
   status = TextView(this).apply { text = "J.A.R.V.I.S."; setTextColor(-16711681); textSize = 28f; gravity = Gravity.CENTER }
   keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; inputType = 129; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE }
@@ -69,7 +69,7 @@ startWake()
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
   } else {
-   handler.postDelayed({ active = true; listen() }, 1500)
+   handler.postDelayed({ active = true; listen() }, 500)
   }
  }
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
@@ -134,11 +134,11 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
       if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
-      if (after.length > 3) { speak("Yes, sir."); askBrain(after) }
-      else { waitingQuestion = true; speak("Yes, sir?"); restart(1200) }
+      if (after.length > 3) { askBrain(after) }
+      else { waitingQuestion = true; speak("Yes, sir?"); restart(400) }
      } else { status.text = "Heard: $heard"; restart(600) }
     }
-    override fun onError(e: Int) { restart(900) }
+    override fun onError(e: Int) { restart(350) }
     override fun onReadyForSpeech(p: Bundle?) {}
     override fun onBeginningOfSpeech() {}
     override fun onRmsChanged(v: Float) {}
@@ -151,8 +151,8 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); i.putExtra("android.speech.extra.BIASING_STRINGS", contactNames()); i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
    i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-    i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
-    i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1200L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 700L)
+    i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 700L)
     i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 0L)
     if (jarvisSpeaking || tts.isSpeaking) { android.os.Handler(mainLooper).postDelayed({ restart(300) }, 1000); return }; stopWakeThread(); val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); executeFired = false; rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
