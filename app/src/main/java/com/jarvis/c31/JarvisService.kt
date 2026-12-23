@@ -38,7 +38,7 @@ class JarvisService : Service() {
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (t.contains("jarvis") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 5000) {
+      if (t.contains("jarvis") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 20000) {
        lastWake = System.currentTimeMillis()
        val i = Intent(this@JarvisService, MainActivity::class.java)
        i.addFlags(268435456 or 67108864)

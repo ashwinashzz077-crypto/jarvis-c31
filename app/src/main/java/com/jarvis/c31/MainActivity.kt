@@ -69,7 +69,7 @@ startWake()
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
   } else {
-   handler.postDelayed({ active = true; listen() }, 500)
+   handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true) }; listen() }, 500)
   }
  }
  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
