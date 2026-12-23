@@ -43,6 +43,7 @@ class JarvisService : Service() {
       if (t.contains("jarvis") && System.currentTimeMillis() - lastWake > 8000) {
        lastWake = System.currentTimeMillis()
        recognizer?.reset()
+       recognizer?.reset()
        tts?.speak("Yes, sir?", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "wake")
        val i = Intent(this@JarvisService, MainActivity::class.java)
        i.addFlags(268435456 or 67108864)
