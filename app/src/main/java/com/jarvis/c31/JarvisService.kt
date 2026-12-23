@@ -9,12 +9,14 @@ class JarvisService : Service() {
  private var recognizer: Recognizer? = null
  @Volatile private var running = false
  private var lastWake = 0L
+ private var tts: android.speech.tts.TextToSpeech? = null
  override fun onBind(i: Intent?): IBinder? = null
  override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
   val nm = getSystemService(NotificationManager::class.java)
   nm.createNotificationChannel(NotificationChannel("jarvis", "Jarvis", 2))
   val n = Notification.Builder(this, "jarvis").setContentTitle("Jarvis listening, sir").setSmallIcon(17301659).build()
   try { startForeground(1, n, 128) } catch (e: Exception) { startForeground(1, n) }
+  if (tts == null) tts = android.speech.tts.TextToSpeech(this) { tts?.language = java.util.Locale.UK; tts?.setPitch(0.78f) }
   startEar()
   return START_STICKY
  }
@@ -38,8 +40,9 @@ class JarvisService : Service() {
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (t.contains("jarvis") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 20000) {
+      if (t.contains("jarvis") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
        lastWake = System.currentTimeMillis()
+       tts?.speak("Yes, sir?", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "wake")
        val i = Intent(this@JarvisService, MainActivity::class.java)
        i.addFlags(268435456 or 67108864)
        i.putExtra("wake", true)
