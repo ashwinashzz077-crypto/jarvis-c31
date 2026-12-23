@@ -2,19 +2,59 @@ package com.jarvis.c31
 import android.app.*
 import android.content.Intent
 import android.os.*
+import org.vosk.Recognizer
+import org.vosk.android.StorageService
+import kotlin.concurrent.thread
 class JarvisService : Service() {
+ private var recognizer: Recognizer? = null
+ @Volatile private var running = false
+ private var lastWake = 0L
  override fun onBind(i: Intent?): IBinder? = null
  override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
   val nm = getSystemService(NotificationManager::class.java)
   nm.createNotificationChannel(NotificationChannel("jarvis", "Jarvis", 2))
   val n = Notification.Builder(this, "jarvis").setContentTitle("Jarvis listening, sir").setSmallIcon(17301659).build()
-  startForeground(1, n)
+  try { startForeground(1, n, 128) } catch (e: Exception) { startForeground(1, n) }
+  startEar()
   return START_STICKY
+ }
+ private fun startEar() {
+  if (recognizer != null) { startThread(); return }
+  StorageService.unpack(this, "model", "model2", { model ->
+   try { recognizer = Recognizer(model, 16000.0f, "[\"jarvis\", \"[unk]\"]"); startThread() } catch (e: Exception) {}
+  }, { e -> })
+ }
+ private fun startThread() {
+  if (running || recognizer == null) return
+  running = true
+  thread {
+   try {
+    val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
+    val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
+    ar.startRecording()
+    val buf = ByteArray(4096)
+    while (running) {
+     val n = ar.read(buf, 0, buf.size)
+     if (n > 0) {
+      recognizer?.acceptWaveForm(buf, n)
+      val t = (recognizer?.partialResult ?: "").lowercase()
+      if (t.contains("jarvis") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 5000) {
+       lastWake = System.currentTimeMillis()
+       val i = Intent(this@JarvisService, MainActivity::class.java)
+       i.addFlags(268435456 or 67108864)
+       i.putExtra("wake", true)
+       try { startActivity(i) } catch (e: Exception) {}
+      }
+     }
+    }
+    ar.stop(); ar.release()
+   } catch (e: Exception) { running = false }
+  }
  }
  override fun onTaskRemoved(r: Intent?) {
   val i = Intent(this, JarvisService::class.java)
-  val pi = android.app.PendingIntent.getService(this, 1, i, 201326592)
-  val am = getSystemService(android.app.AlarmManager::class.java)
+  val pi = PendingIntent.getService(this, 1, i, 201326592)
+  val am = getSystemService(AlarmManager::class.java)
   am.set(0, System.currentTimeMillis() + 2000, pi)
   super.onTaskRemoved(r)
  }
