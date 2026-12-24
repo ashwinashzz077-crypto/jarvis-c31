@@ -32,31 +32,28 @@ class JarvisService : Service() {
   if (running || recognizer == null) return
   running = true
   thread {
-   try {
-    val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
-    val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
-    ar.startRecording(); if (ar.recordingState != 3) throw Exception("mic")
-    val buf = ByteArray(4096)
-    while (running) { if (paused) { try { ar.stop() } catch (e: Exception) {}; Thread.sleep(400); continue }; if (ar.recordingState != 3) ar.startRecording()
-     val n = ar.read(buf, 0, buf.size); if (n <= 0) throw Exception("read")
-     if (n > 0) {
+   while (running) {
+    if (paused) { Thread.sleep(400); continue }
+    try {
+     val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
+     val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
+     ar.startRecording(); if (ar.recordingState != 3) throw Exception("mic")
+     val buf = ByteArray(4096)
+     while (running && !paused) {
+      val n = ar.read(buf, 0, buf.size); if (n <= 0) throw Exception("read")
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
       if (!t.contains("\"jarvis\"") || System.currentTimeMillis() - lastWake > 15000) armed = true
       if (armed && t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
-       lastWake = System.currentTimeMillis(); armed = false
-       recognizer?.reset()
-       recognizer?.reset()
+       lastWake = System.currentTimeMillis(); armed = false; recognizer?.reset()
        tts?.speak("Yes, sir?", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "wake")
-       val i = Intent(this@JarvisService, MainActivity::class.java)
-       i.addFlags(268435456 or 67108864)
-       i.putExtra("wake", true)
+       val i = Intent(this@JarvisService, MainActivity::class.java); i.addFlags(268435456 or 67108864); i.putExtra("wake", true)
        try { startActivity(i) } catch (e: Exception) {}
       }
      }
-    }
-    ar.stop(); ar.release()
-   } catch (e: Exception) { running = false; android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ startThread() }, 1500) }
+     try { ar.stop() } catch (e: Exception) {}; ar.release()
+    } catch (e: Exception) { Thread.sleep(1500) }
+   }
   }
  }
  override fun onTaskRemoved(r: Intent?) { paused = false
