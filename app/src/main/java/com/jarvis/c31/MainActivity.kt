@@ -136,7 +136,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
    rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
      val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
-     val low = heard.lowercase(); if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
+     val low = heard.lowercase(); try { history.append("\nHEARD " + heard); getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("history", history.text.toString()).apply() } catch (x: Exception) {}; if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
@@ -147,7 +147,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
       else { waitingQuestion = true; speak("Yes, sir?"); restart(400) }
      } else if (heard.trim().length > 3) { status.text = "You: $heard"; askBrain(heard) } else restart(600)
     }
-    override fun onError(e: Int) { restart(350) }
+    override fun onError(e: Int) { try { history.append("\nERR " + e); getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("history", history.text.toString()).apply() } catch (x: Exception) {}; restart(350) }
     override fun onReadyForSpeech(p: Bundle?) {}
     override fun onBeginningOfSpeech() {}
     override fun onRmsChanged(v: Float) {}
