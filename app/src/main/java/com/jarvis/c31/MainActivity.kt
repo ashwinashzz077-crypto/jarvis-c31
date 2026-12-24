@@ -47,10 +47,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   private var jarvisSpeaking = false
  private var lastAction = ""
  override fun onCreate(b: Bundle?) {
-  super.onCreate(b); if (intent?.getBooleanExtra("wake", false) == true) moveTaskToBack(true); intent?.removeExtra("wake"); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
+  super.onCreate(b); if (intent?.getBooleanExtra("wake", false) == true) moveTaskToBack(true); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
 tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {} override fun onDone(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(250) } } } override fun onError(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } })
+startWake()
   status = TextView(this).apply { text = "J.A.R.V.I.S."; setTextColor(-16711681); textSize = 28f; gravity = Gravity.CENTER }
   keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; inputType = 129; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE }
   val save = Button(this).apply { text = "Save Key"; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE; setOnClickListener {
@@ -63,25 +64,15 @@ tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgress
   chatBox = EditText(this); chatBox.hint = "Chat with Jarvis..."; chatBox.setTextColor(-1); chatBox.setHintTextColor(-7829368); chatBox.setBackgroundColor(-16777216); chatBox.isSingleLine = true; chatBox.imeOptions = 4; val sendBtn = Button(this); chatBox.setOnEditorActionListener { _, actionId, _ -> if (actionId == 4) { sendBtn.performClick(); true } else false }; sendBtn.text = "Send to Jarvis"; sendBtn.setOnClickListener { val q = chatBox.text.toString().trim(); if (q.isNotEmpty()) { chatBox.setText(""); askBrain(q); waitingQuestion = true; restart(7000) } }
   val clearBtn = Button(this); clearBtn.text = "Clear History"; clearBtn.setOnClickListener { history.text = "History cleared, sir."; getSharedPreferences("jarvis", MODE_PRIVATE).edit().remove("history").apply() }
   val historyBtn = Button(this); historyBtn.text = "☰ History"; historyBtn.setOnClickListener { scroll.visibility = if (scroll.visibility == android.view.View.VISIBLE) android.view.View.GONE else android.view.View.VISIBLE }
-  val core=JarvisCoreView(this);core.layoutParams=LinearLayout.LayoutParams(-1,560)
- val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); setBackgroundColor(-16777216); setPadding(36, 36, 36, 36); gravity = 1; addView(historyBtn); addView(core); addView(icon); addView(status); addView(scroll); addView(chatBox); addView(sendBtn); addView(clearBtn); addView(keyBox); addView(save); addView(btn) }
+  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); setBackgroundColor(-16777216); setPadding(36, 36, 36, 36); gravity = 1; addView(historyBtn); addView(icon); addView(status); addView(scroll); addView(chatBox); addView(sendBtn); addView(clearBtn); addView(keyBox); addView(save); addView(btn) }
   setContentView(layout)
- icon.visibility=8
- listOf(btn,sendBtn,clearBtn,historyBtn,save).forEach{b->b.minHeight=130;b.setOnTouchListener{v,e->if(e.action==0)v.animate().scaleX(.92f).scaleY(.92f).setDuration(110).start()else if(e.action==1)v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.OvershootInterpolator()).start();false}}
- scroll.alpha=0f;scroll.scaleY=.85f
- historyBtn.setOnClickListener{val sh=scroll.visibility!=0;if(sh){scroll.visibility=0;scroll.animate().alpha(1f).scaleY(1f).setDuration(320).start()}else scroll.animate().alpha(0f).scaleY(.85f).setDuration(220).withEndAction{scroll.visibility=8}.start()}
- chatBox.setOnFocusChangeListener{v,f->v.animate().scaleX(if(f)1.03f else 1f).scaleY(if(f)1.18f else 1f).setDuration(220).start()}
- layout.alpha=0f;layout.animate().alpha(1f).setDuration(700).start()
- handler.post(object:Runnable{override fun run(){val tx=status.text.toString().lowercase();core.state=when{jarvisSpeaking->3;tx.contains("thinking")->2;tx.contains("listening")||tx.contains("ask your")->1;tx.contains("sorry")||tx.contains("blocked")->4;else->0};handler.postDelayed(this,250)}})
-
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
   } else {
-   handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true); intent?.removeExtra("wake") }; listen() }, 500)
+   handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true) }; listen() }, 500)
   }
  }
- override fun onNewIntent(i: Intent?) { super.onNewIntent(i); setIntent(i); if (i?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; active = true; i.removeExtra("wake"); handler.postDelayed({ listen() }, 1800); handler.postDelayed({ moveTaskToBack(true) }, 2300) } }
-  override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
+ override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun contactNames(): ArrayList<String> { val names = arrayListOf("Enosh", "Jarvis"); try { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { val n = c.getString(0); if (!n.isNullOrBlank() && !names.contains(n)) names.add(n) }; c.close() } } catch (e: Exception) {}; return names }
    private fun startWake() { if (wakeRecognizer != null) { startWakeThread(); return }; StorageService.unpack(this, "model", "model2", { model -> try { wakeRecognizer = Recognizer(model, 16000.0f, "[\"jarvis\", \"stop\", \"wait\", \"okay\", \"done\", \"[unk]\"]"); runOnUiThread { if (::history.isInitialized) history.append(10.toChar().toString() + "WAKE READY") }; if (jarvisSpeaking) startWakeThread() } catch (e: Exception) {} }, { e -> }) }
@@ -125,7 +116,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
    }
   }
  }
- private fun listen() { JarvisService.paused = true
+ private fun listen() {
   if (jarvisSpeaking || tts.isSpeaking) { restart(500); return }
   if (!active) return
   try { val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager; am.setStreamVolume(5, 0, 0); am.setStreamVolume(1, 0, 0) } catch (e: Exception) {}
@@ -136,18 +127,18 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
    rec?.setRecognitionListener(object : RecognitionListener {
     override fun onResults(r: Bundle?) {
      val alts = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf(); var heard = alts.firstOrNull { it.lowercase().contains("enosh") } ?: alts.firstOrNull() ?: ""; if (heard.lowercase().contains("call")) heard = heard.replace(Regex("(?i)anus|enough|inosh|enos"), "Enosh")
-     val low = heard.lowercase(); try { history.append("\nHEARD " + heard); getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("history", history.text.toString()).apply() } catch (x: Exception) {}; if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
+     val low = heard.lowercase(); if (tts.isSpeaking) { if (low.contains("stop") || low.contains("okay") || low.contains("ok") || low.contains("jarvis") || low.contains("wait")) { tts.stop(); status.text = "Stopped, sir."; waitingQuestion = true; restart(700) } else { restart(700) }; return }
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
-      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; JarvisService.paused = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
+      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { askBrain(after) }
       else { waitingQuestion = true; speak("Yes, sir?"); restart(400) }
-     } else if (heard.trim().length > 3) { status.text = "You: $heard"; askBrain(heard) } else restart(600)
+     } else { status.text = "Heard: $heard"; restart(600) }
     }
-    override fun onError(e: Int) { try { history.append("\nERR " + e); getSharedPreferences("jarvis", MODE_PRIVATE).edit().putString("history", history.text.toString()).apply() } catch (x: Exception) {}; restart(350) }
+    override fun onError(e: Int) { restart(350) }
     override fun onReadyForSpeech(p: Bundle?) {}
     override fun onBeginningOfSpeech() {}
     override fun onRmsChanged(v: Float) {}
@@ -166,5 +157,5 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
     if (jarvisSpeaking || tts.isSpeaking) { android.os.Handler(mainLooper).postDelayed({ restart(300) }, 1000); return }; stopWakeThread(); val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); executeFired = false; rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
  }
- override fun onDestroy() { JarvisService.paused = false; active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
+ override fun onDestroy() { active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
 }

@@ -6,11 +6,9 @@ import org.vosk.Recognizer
 import org.vosk.android.StorageService
 import kotlin.concurrent.thread
 class JarvisService : Service() {
- companion object { @Volatile var paused = false }
  private var recognizer: Recognizer? = null
  @Volatile private var running = false
  private var lastWake = 0L
- private var armed = true
  private var tts: android.speech.tts.TextToSpeech? = null
  override fun onBind(i: Intent?): IBinder? = null
  override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
@@ -32,31 +30,33 @@ class JarvisService : Service() {
   if (running || recognizer == null) return
   running = true
   thread {
-   while (running) {
-    if (paused) { Thread.sleep(400); continue }
-    try {
-     val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
-     val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
-     ar.startRecording(); if (ar.recordingState != 3) throw Exception("mic")
-     val buf = ByteArray(4096)
-     while (running && !paused) {
-      val n = ar.read(buf, 0, buf.size); if (n <= 0) throw Exception("read")
+   try {
+    val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
+    val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
+    ar.startRecording()
+    val buf = ByteArray(4096)
+    while (running) {
+     val n = ar.read(buf, 0, buf.size)
+     if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (!t.contains("\"jarvis\"") || System.currentTimeMillis() - lastWake > 15000) armed = true
-      if (armed && t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
-       lastWake = System.currentTimeMillis(); armed = false; recognizer?.reset()
+      if (t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
+       lastWake = System.currentTimeMillis()
+       recognizer?.reset()
+       recognizer?.reset()
        tts?.speak("Yes, sir?", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "wake")
-       val i = Intent(this@JarvisService, MainActivity::class.java); i.addFlags(268435456 or 67108864); i.putExtra("wake", true)
+       val i = Intent(this@JarvisService, MainActivity::class.java)
+       i.addFlags(268435456 or 67108864)
+       i.putExtra("wake", true)
        try { startActivity(i) } catch (e: Exception) {}
       }
      }
-     try { ar.stop() } catch (e: Exception) {}; ar.release()
-    } catch (e: Exception) { Thread.sleep(1500) }
-   }
+    }
+    ar.stop(); ar.release()
+   } catch (e: Exception) { running = false }
   }
  }
- override fun onTaskRemoved(r: Intent?) { paused = false
+ override fun onTaskRemoved(r: Intent?) {
   val i = Intent(this, JarvisService::class.java)
   val pi = PendingIntent.getService(this, 1, i, 201326592)
   val am = getSystemService(AlarmManager::class.java)
