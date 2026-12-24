@@ -32,7 +32,7 @@ class JarvisService : Service() {
   thread {
    try {
     val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
-    val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.CAMCORDER, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
+    val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
     ar.startRecording()
     val buf = ByteArray(4096)
     while (running) {
