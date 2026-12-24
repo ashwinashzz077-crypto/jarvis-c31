@@ -80,7 +80,7 @@ tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgress
    handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true); intent?.removeExtra("wake") }; listen() }, 500)
   }
  }
- override fun onNewIntent(i: Intent?) { super.onNewIntent(i); setIntent(i); if (i?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; active = true; moveTaskToBack(true); i.removeExtra("wake"); handler.postDelayed({ listen() }, 600) } }
+ override fun onNewIntent(i: Intent?) { super.onNewIntent(i); setIntent(i); if (i?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; active = true; moveTaskToBack(true); i.removeExtra("wake"); handler.postDelayed({ listen() }, 1800) } }
   override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun contactNames(): ArrayList<String> { val names = arrayListOf("Enosh", "Jarvis"); try { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { val n = c.getString(0); if (!n.isNullOrBlank() && !names.contains(n)) names.add(n) }; c.close() } } catch (e: Exception) {}; return names }
