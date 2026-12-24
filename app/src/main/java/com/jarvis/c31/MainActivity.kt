@@ -47,11 +47,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   private var jarvisSpeaking = false
  private var lastAction = ""
  override fun onCreate(b: Bundle?) {
-  super.onCreate(b); if (intent?.getBooleanExtra("wake", false) == true) moveTaskToBack(true); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
+  super.onCreate(b); if (intent?.getBooleanExtra("wake", false) == true) moveTaskToBack(true); intent?.removeExtra("wake"); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
 tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {} override fun onDone(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(250) } } } override fun onError(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } })
-startWake()
   status = TextView(this).apply { text = "J.A.R.V.I.S."; setTextColor(-16711681); textSize = 28f; gravity = Gravity.CENTER }
   keyBox = EditText(this).apply { hint = "Paste Gemini API key here"; inputType = 129; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE }
   val save = Button(this).apply { text = "Save Key"; if (!getSharedPreferences("jarvis", MODE_PRIVATE).getString("key", "").isNullOrEmpty()) visibility = android.view.View.GONE; setOnClickListener {
@@ -78,10 +77,10 @@ startWake()
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
   } else {
-   handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true) }; listen() }, 500)
+   handler.postDelayed({ active = true; if (intent?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; moveTaskToBack(true); intent?.removeExtra("wake") }; listen() }, 500)
   }
  }
- override fun onNewIntent(i: Intent?) { super.onNewIntent(i); setIntent(i); if (i?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; active = true; moveTaskToBack(true); handler.postDelayed({ listen() }, 600) } }
+ override fun onNewIntent(i: Intent?) { super.onNewIntent(i); setIntent(i); if (i?.getBooleanExtra("wake", false) == true) { waitingQuestion = true; active = true; moveTaskToBack(true); i.removeExtra("wake"); handler.postDelayed({ listen() }, 600) } }
   override fun onInit(s: Int) { if (s == TextToSpeech.SUCCESS) tts.language = Locale.UK; tts.setPitch(0.78f); tts.setSpeechRate(1.05f); val v = tts.voices?.firstOrNull { it.locale.country == "GB" && (it.name.contains("gbb") || it.name.contains("gbd") || it.name.lowercase().contains("male")) }; if (v != null) tts.voice = v }
  private fun restart(d: Long) { if (active) handler.postDelayed({ listen() }, d) }
  private fun contactNames(): ArrayList<String> { val names = arrayListOf("Enosh", "Jarvis"); try { val c = contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null); if (c != null) { while (c.moveToNext()) { val n = c.getString(0); if (!n.isNullOrBlank() && !names.contains(n)) names.add(n) }; c.close() } } catch (e: Exception) {}; return names }

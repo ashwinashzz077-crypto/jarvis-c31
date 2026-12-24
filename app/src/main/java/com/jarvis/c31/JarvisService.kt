@@ -34,14 +34,14 @@ class JarvisService : Service() {
    try {
     val minBuf = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
     val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
-    ar.startRecording()
+    ar.startRecording(); if (ar.recordingState != 3) throw Exception("mic")
     val buf = ByteArray(4096)
     while (running) {
-     val n = ar.read(buf, 0, buf.size)
+     val n = ar.read(buf, 0, buf.size); if (n <= 0) throw Exception("read")
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (!t.contains("\"jarvis\"")) armed = true
+      if (!t.contains("\"jarvis\"") || System.currentTimeMillis() - lastWake > 15000) armed = true
       if (armed && t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
        lastWake = System.currentTimeMillis(); armed = false
        recognizer?.reset()
@@ -55,7 +55,7 @@ class JarvisService : Service() {
      }
     }
     ar.stop(); ar.release()
-   } catch (e: Exception) { running = false }
+   } catch (e: Exception) { running = false; android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ startThread() }, 1500) }
   }
  }
  override fun onTaskRemoved(r: Intent?) {
