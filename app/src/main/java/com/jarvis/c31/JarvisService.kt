@@ -9,6 +9,7 @@ class JarvisService : Service() {
  private var recognizer: Recognizer? = null
  @Volatile private var running = false
  private var lastWake = 0L
+ private var armed = true
  private var tts: android.speech.tts.TextToSpeech? = null
  override fun onBind(i: Intent?): IBinder? = null
  override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
@@ -40,8 +41,9 @@ class JarvisService : Service() {
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
-       lastWake = System.currentTimeMillis()
+      if (!t.contains("\"jarvis\"")) armed = true
+      if (armed && t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
+       lastWake = System.currentTimeMillis(); armed = false
        recognizer?.reset()
        recognizer?.reset()
        tts?.speak("Yes, sir?", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "wake")
