@@ -47,7 +47,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   private var jarvisSpeaking = false
  private var lastAction = ""
  override fun onCreate(b: Bundle?) {
-  super.onCreate(b); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
+  super.onCreate(b); if (intent?.getBooleanExtra("wake", false) == true) moveTaskToBack(true); window.addFlags(524288 + 2097152 + 128); setShowWhenLocked(true); setTurnScreenOn(true)
   try { startForegroundService(Intent(this, JarvisService::class.java)) } catch (e: Exception) {}
   tts = TextToSpeech(this, this)
 tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() { override fun onStart(id: String?) {} override fun onDone(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(250) } } } override fun onError(id: String?) { if (id == lastPartId) { jarvisSpeaking = false; runOnUiThread { restart(700) } } } })
@@ -103,8 +103,8 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
     conn.setRequestProperty("Content-Type", "application/json")
     conn.setRequestProperty("x-goog-api-key", key)
     conn.doOutput = true
-    val prompt = "You are Jarvis. Be brutally honest, straightforward, respectful. Never sugarcoat, never people-please, never fake-validate. Correct sir directly when wrong, challenge assumptions, think critically, be realistic and practical. No generic motivation. Admit when you do not know. Keep answers short and clear for voice. Call him sir sometimes. Memory: " + (getSharedPreferences("jarvis", MODE_PRIVATE).getString("memory", "") ?: "") + " Question: " + question
-    val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+    val prompt = "You are Jarvis. Be brutally honest, straightforward, respectful. Never sugarcoat, never people-please, never fake-validate. Correct sir directly when wrong, challenge assumptions, think critically, be realistic and practical. No generic motivation. Admit when you do not know. Keep answers under 70 words unless sir asks explain in detail. First sentence direct answer. Call him sir sometimes. Memory: " + (getSharedPreferences("jarvis", MODE_PRIVATE).getString("memory", "") ?: "") + " Question: " + question
+    val body = JSONObject().put("generationConfig", JSONObject().put("maxOutputTokens", 220).put("temperature", 0.4)).put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
     OutputStreamWriter(conn.outputStream).use { it.write(body.toString()) }
     val text = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else conn.errorStream.bufferedReader().readText()
     val answer = try {

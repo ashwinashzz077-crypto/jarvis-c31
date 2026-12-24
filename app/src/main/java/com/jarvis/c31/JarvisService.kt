@@ -40,7 +40,7 @@ class JarvisService : Service() {
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
       val t = (recognizer?.partialResult ?: "").lowercase()
-      if (t.contains("jarvis") && System.currentTimeMillis() - lastWake > 8000) {
+      if (t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
        lastWake = System.currentTimeMillis()
        recognizer?.reset()
        recognizer?.reset()
