@@ -125,7 +125,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
    }
   }
  }
- private fun listen() {
+ private fun listen() { JarvisService.paused = true
   if (jarvisSpeaking || tts.isSpeaking) { restart(500); return }
   if (!active) return
   try { val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager; am.setStreamVolume(5, 0, 0); am.setStreamVolume(1, 0, 0) } catch (e: Exception) {}
@@ -140,7 +140,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
      if (waitingQuestion && heard.trim().length < 3) { repeatCount++; if (repeatCount >= 2) { repeatCount = 0; waitingQuestion = false; restart(800) } else { speak("Sorry sir, I did not get that. What was the question?"); waitingQuestion = true; restart(3500) } } else if (waitingQuestion) { repeatCount = 0;
       waitingQuestion = false
       status.text = "You: $heard"
-      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
+      if (low.contains("bye") || low.contains("goodbye") || low.contains("see you") || low.contains("sleep") || low.contains("stop") || low.contains("that is all") || low.contains("thats all")) { waitingQuestion = false; JarvisService.paused = false; speak("Goodbye, sir. Call Jarvis when you need me."); restart(4000) } else askBrain(heard)
      } else if (low.contains("jarvis")) {
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { askBrain(after) }
@@ -166,5 +166,5 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
     if (jarvisSpeaking || tts.isSpeaking) { android.os.Handler(mainLooper).postDelayed({ restart(300) }, 1000); return }; stopWakeThread(); val am = getSystemService(android.media.AudioManager::class.java); am.adjustStreamVolume(3, -100, 0); executeFired = false; rec?.startListening(i); android.os.Handler(mainLooper).postDelayed({ am.adjustStreamVolume(3, 100, 0) }, 600)
   } catch (e: Exception) { status.text = "Tap Start Listening, sir" }
  }
- override fun onDestroy() { active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
+ override fun onDestroy() { JarvisService.paused = false; active = false; rec?.destroy(); tts.shutdown(); super.onDestroy() }
 }

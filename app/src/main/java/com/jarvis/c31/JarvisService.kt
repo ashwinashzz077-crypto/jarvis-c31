@@ -6,6 +6,7 @@ import org.vosk.Recognizer
 import org.vosk.android.StorageService
 import kotlin.concurrent.thread
 class JarvisService : Service() {
+ companion object { @Volatile var paused = false }
  private var recognizer: Recognizer? = null
  @Volatile private var running = false
  private var lastWake = 0L
@@ -36,7 +37,7 @@ class JarvisService : Service() {
     val ar = android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, 16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
     ar.startRecording(); if (ar.recordingState != 3) throw Exception("mic")
     val buf = ByteArray(4096)
-    while (running) {
+    while (running) { if (paused) { try { ar.stop() } catch (e: Exception) {}; Thread.sleep(400); continue }; if (ar.recordingState != 3) ar.startRecording()
      val n = ar.read(buf, 0, buf.size); if (n <= 0) throw Exception("read")
      if (n > 0) {
       recognizer?.acceptWaveForm(buf, n)
