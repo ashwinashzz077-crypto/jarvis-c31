@@ -146,7 +146,7 @@ private fun speak(t: String) { try { rec?.cancel() } catch (e: Exception) {}; ja
       val after = heard.substringAfter("Jarvis", "").substringAfter("jarvis", "").trim()
       if (after.length > 3) { askBrain(after) }
       else { waitingQuestion = true; speak("Yes, sir?"); restart(400) }
-     } else { status.text = "Heard: $heard"; restart(600) }
+     } else if (heard.trim().length > 3) { status.text = "You: $heard"; askBrain(heard) } else restart(600)
     }
     override fun onError(e: Int) { restart(350) }
     override fun onReadyForSpeech(p: Bundle?) {}
