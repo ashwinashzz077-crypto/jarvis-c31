@@ -64,8 +64,17 @@ startWake()
   chatBox = EditText(this); chatBox.hint = "Chat with Jarvis..."; chatBox.setTextColor(-1); chatBox.setHintTextColor(-7829368); chatBox.setBackgroundColor(-16777216); chatBox.isSingleLine = true; chatBox.imeOptions = 4; val sendBtn = Button(this); chatBox.setOnEditorActionListener { _, actionId, _ -> if (actionId == 4) { sendBtn.performClick(); true } else false }; sendBtn.text = "Send to Jarvis"; sendBtn.setOnClickListener { val q = chatBox.text.toString().trim(); if (q.isNotEmpty()) { chatBox.setText(""); askBrain(q); waitingQuestion = true; restart(7000) } }
   val clearBtn = Button(this); clearBtn.text = "Clear History"; clearBtn.setOnClickListener { history.text = "History cleared, sir."; getSharedPreferences("jarvis", MODE_PRIVATE).edit().remove("history").apply() }
   val historyBtn = Button(this); historyBtn.text = "☰ History"; historyBtn.setOnClickListener { scroll.visibility = if (scroll.visibility == android.view.View.VISIBLE) android.view.View.GONE else android.view.View.VISIBLE }
-  val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); setBackgroundColor(-16777216); setPadding(36, 36, 36, 36); gravity = 1; addView(historyBtn); addView(icon); addView(status); addView(scroll); addView(chatBox); addView(sendBtn); addView(clearBtn); addView(keyBox); addView(save); addView(btn) }
+  val core=JarvisCoreView(this);core.layoutParams=LinearLayout.LayoutParams(-1,560)
+ val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(40,40,40,40); setBackgroundColor(-16777216); setPadding(36, 36, 36, 36); gravity = 1; addView(historyBtn); addView(core); addView(icon); addView(status); addView(scroll); addView(chatBox); addView(sendBtn); addView(clearBtn); addView(keyBox); addView(save); addView(btn) }
   setContentView(layout)
+ icon.visibility=8
+ listOf(btn,sendBtn,clearBtn,historyBtn,save).forEach{b->b.minHeight=130;b.setOnTouchListener{v,e->if(e.action==0)v.animate().scaleX(.92f).scaleY(.92f).setDuration(110).start()else if(e.action==1)v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.OvershootInterpolator()).start();false}}
+ scroll.alpha=0f;scroll.scaleY=.85f
+ historyBtn.setOnClickListener{val sh=scroll.visibility!=0;if(sh){scroll.visibility=0;scroll.animate().alpha(1f).scaleY(1f).setDuration(320).start()}else scroll.animate().alpha(0f).scaleY(.85f).setDuration(220).withEndAction{scroll.visibility=8}.start()}
+ chatBox.setOnFocusChangeListener{v,f->v.animate().scaleX(if(f)1.03f else 1f).scaleY(if(f)1.18f else 1f).setDuration(220).start()}
+ layout.alpha=0f;layout.animate().alpha(1f).setDuration(700).start()
+ handler.post(object:Runnable{override fun run(){val tx=status.text.toString().lowercase();core.state=when{jarvisSpeaking->3;tx.contains("thinking")->2;tx.contains("listening")||tx.contains("ask your")->1;tx.contains("sorry")||tx.contains("blocked")->4;else->0};handler.postDelayed(this,250)}})
+
   if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS), 1)
   } else {
