@@ -59,7 +59,7 @@ class JarvisService : Service() {
    } catch (e: Exception) { running = false; android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ startThread() }, 1500) }
   }
  }
- override fun onTaskRemoved(r: Intent?) {
+ override fun onTaskRemoved(r: Intent?) { paused = false
   val i = Intent(this, JarvisService::class.java)
   val pi = PendingIntent.getService(this, 1, i, 201326592)
   val am = getSystemService(AlarmManager::class.java)
