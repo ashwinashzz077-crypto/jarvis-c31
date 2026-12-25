@@ -44,7 +44,7 @@ class JarvisService : Service() {
        var sum = 0.0; var j = 0
        while (j + 1 < n) { val v = (buf[j].toInt() and 255) or (buf[j+1].toInt() shl 8); sum += v.toDouble() * v; j += 2 }
        val rms = kotlin.math.sqrt(sum / (n / 2)); if (rms > maxRms) maxRms = rms
-       val mono = ByteArray(n / 2); var k = 0; var m = 2; while (m + 1 < n) { mono[k] = buf[m]; mono[k+1] = buf[m+1]; k += 2; m += 4 }; recognizer?.acceptWaveForm(mono, k)
+       val mono = ByteArray(n / 2); var k = 0; var m = 0; while (m + 1 < n) { mono[k] = buf[m]; mono[k+1] = buf[m+1]; k += 2; m += 4 }; recognizer?.acceptWaveForm(mono, k)
        val t = (recognizer?.partialResult ?: "").lowercase()
        if (!t.contains("\"jarvis\"")) armed = true
        if (armed && t.contains("\"jarvis\"") && !t.contains("[unk]") && System.currentTimeMillis() - lastWake > 8000) {
