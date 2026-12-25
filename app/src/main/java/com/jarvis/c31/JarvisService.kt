@@ -30,7 +30,7 @@ class JarvisService : Service() {
   if (running || recognizer == null) return
   running = true
   thread {
-   val sources = intArrayOf(5)
+   val sources = intArrayOf(7)
    var si = 0
    while (running) {
     try {
